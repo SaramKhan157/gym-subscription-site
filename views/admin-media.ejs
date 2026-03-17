@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Media Library · Ironline Athletics</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="bg-orb orb-a"></div>
+  <div class="bg-orb orb-b"></div>
+  <div class="noise"></div>
+
+  <main class="section admin">
+    <header class="admin-header">
+      <div>
+        <h1>Media Library</h1>
+        <p>Upload, tag, and organize images.</p>
+      </div>
+      <div class="admin-actions">
+        <a class="secondary-button" href="/admin">Back to admin</a>
+      </div>
+    </header>
+
+    <section class="panel admin-panel">
+      <h2>Upload images</h2>
+      <form method="POST" action="/admin/media/upload-batch" enctype="multipart/form-data">
+        <div class="admin-grid">
+          <div>
+            <label>Folder</label>
+            <input name="folder" type="text" placeholder="General" />
+          </div>
+          <div>
+            <label>Tags (comma separated)</label>
+            <input name="tags" type="text" placeholder="trainer, facility" />
+          </div>
+        </div>
+        <input name="files" type="file" accept="image/*" multiple />
+        <button type="submit">Upload</button>
+      </form>
+    </section>
+
+    <section class="panel admin-panel">
+      <h2>Filter</h2>
+      <form method="GET" action="/admin/media">
+        <div class="admin-grid">
+          <div>
+            <label>Folder</label>
+            <select name="folder">
+              <option value="">All</option>
+              <% (folders || []).forEach((folder) => { %>
+                <option value="<%= folder %>" <%= filter && filter.folder === folder ? 'selected' : '' %>><%= folder %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div>
+            <label>Tag</label>
+            <input name="tag" type="text" value="<%= filter && filter.tag ? filter.tag : '' %>" />
+          </div>
+        </div>
+        <button type="submit" class="secondary-button">Apply</button>
+      </form>
+    </section>
+
+    <section class="panel admin-panel">
+      <h2>Library</h2>
+      <div class="media-grid">
+        <% if (!assets || assets.length === 0) { %>
+          <div class="panel">No uploads yet.</div>
+        <% } %>
+        <% (assets || []).forEach((asset) => { %>
+          <div class="panel media-card">
+            <img src="<%= asset.url %>" alt="Uploaded image" />
+            <input type="text" value="<%= asset.url %>" readonly />
+            <form method="POST" action="/admin/media/update">
+              <input type="hidden" name="id" value="<%= asset._id %>" />
+              <label>Folder</label>
+              <input name="folder" type="text" value="<%= asset.folder || '' %>" />
+              <label>Tags (comma separated)</label>
+              <input name="tags" type="text" value="<%= (asset.tags || []).join(', ') %>" />
+              <button type="submit" class="secondary-button">Update</button>
+            </form>
+            <form method="POST" action="/admin/media/delete">
+              <input type="hidden" name="filename" value="<%= asset.filename %>" />
+              <button type="submit" class="secondary-button">Delete</button>
+            </form>
+          </div>
+        <% }) %>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

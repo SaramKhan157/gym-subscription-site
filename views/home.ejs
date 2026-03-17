@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Ironline Athletics</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <% const c = content || {}; %>
+  <% const hero = c.hero || {}; %>
+  <% const stats = c.stats || []; %>
+  <% const about = c.about || {}; %>
+  <% const classes = c.classes || {}; %>
+  <% const trainers = c.trainers || {}; %>
+  <% const facility = c.facility || {}; %>
+  <% const pricing = c.pricing || {}; %>
+  <% const testimonials = c.testimonials || {}; %>
+  <% const faq = c.faq || {}; %>
+  <% const contact = c.contact || {}; %>
+  <% const footer = c.footer || {}; %>
+
+  <div class="bg-orb orb-a"></div>
+  <div class="bg-orb orb-b"></div>
+  <div class="noise"></div>
+
+  <header class="site-header">
+    <div class="logo">Ironline Athletics</div>
+    <nav class="nav">
+      <a href="#about">About</a>
+      <a href="#classes">Classes</a>
+      <a href="#trainers">Trainers</a>
+      <a href="#pricing">Pricing</a>
+      <a href="/blog">Journal</a>
+      <a href="#faq">FAQ</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <div class="nav-actions">
+      <% if (member) { %>
+        <a class="secondary-button" href="/account">Account</a>
+      <% } else { %>
+        <a class="secondary-button" href="/login">Log in</a>
+      <% } %>
+      <a class="primary-button" href="/signup">Sign up</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-content fade-up" style="animation-delay: 0.05s;">
+        <div class="pill"><%= hero.pill || 'Open 24/7 · Coaching included' %></div>
+        <h1><%= hero.headline || 'Forge strength. Find flow. Train with purpose.' %></h1>
+        <p><%= hero.subhead || 'Ironline is a performance-first gym with expert-led classes, custom programming, and the calm you need to stay consistent.' %></p>
+        <div class="hero-actions">
+          <a class="primary-button" href="/signup"><%= hero.ctaPrimary || 'Start your membership' %></a>
+          <a class="ghost-button" href="#pricing"><%= hero.ctaSecondary || 'View plans' %></a>
+        </div>
+        <div class="trust-row">
+          <% stats.forEach((stat) => { %>
+            <div>
+              <span class="stat"><%= stat.value %></span>
+              <span class="stat-label"><%= stat.label %></span>
+            </div>
+          <% }) %>
+        </div>
+      </div>
+      <div class="hero-card fade-up" style="animation-delay: 0.15s;">
+        <h2>Membership <span><%= priceText %></span></h2>
+        <ul class="feature-list">
+          <li>Unlimited gym access</li>
+          <li>Daily classes + mobility labs</li>
+          <li>Personalized onboarding</li>
+          <li>Recovery zone access</li>
+        </ul>
+        <a class="primary-button" href="/signup">Join now</a>
+        <p class="card-note">Cancel anytime. No hidden fees.</p>
+      </div>
+    </section>
+
+    <section id="about" class="section">
+      <div class="section-head fade-up">
+        <h2><%= about.title || 'Built for real progress' %></h2>
+        <p><%= about.text || '' %></p>
+      </div>
+      <div class="grid-3">
+        <% (about.cards || []).forEach((card, idx) => { %>
+          <div class="panel fade-up" style="animation-delay: 0.<%= idx + 1 %>s;">
+            <h3><%= card.title %></h3>
+            <p><%= card.text %></p>
+          </div>
+        <% }) %>
+      </div>
+    </section>
+
+    <section id="classes" class="section alt">
+      <div class="section-head fade-up">
+        <h2><%= classes.title || 'Classes that keep you consistent' %></h2>
+        <p><%= classes.text || '' %></p>
+      </div>
+      <div class="grid-4">
+        <% (classes.items || []).forEach((item) => { %>
+          <div class="panel fade-up"><%= item %></div>
+        <% }) %>
+      </div>
+    </section>
+
+    <section id="trainers" class="section">
+      <div class="section-head fade-up">
+        <h2><%= trainers.title || 'Coaches who keep you moving' %></h2>
+        <p><%= trainers.text || '' %></p>
+      </div>
+      <div class="grid-3">
+        <% (trainers.items || []).filter((t) => t && t.name).forEach((trainer, idx) => { %>
+          <div class="panel trainer fade-up" style="animation-delay: 0.<%= idx %>8s;">
+            <img class="trainer-photo" src="<%= trainer.photoUrl %>" alt="Coach <%= trainer.name %>" />
+            <h3><%= trainer.name %></h3>
+            <p><%= trainer.role %></p>
+          </div>
+        <% }) %>
+      </div>
+    </section>
+
+    <section class="section alt">
+      <div class="section-head fade-up">
+        <h2><%= facility.title || 'Inside the facility' %></h2>
+        <p><%= facility.text || '' %></p>
+      </div>
+      <div class="gallery">
+        <% (facility.images || []).filter(Boolean).forEach((image) => { %>
+          <img src="<%= image %>" alt="Gym facility" />
+        <% }) %>
+      </div>
+    </section>
+
+    <section id="pricing" class="section alt">
+      <div class="section-head fade-up">
+        <h2><%= pricing.title || 'Memberships built for momentum' %></h2>
+        <p><%= pricing.text || '' %></p>
+      </div>
+      <div class="grid-3">
+        <% (pricing.tiers || []).forEach((tier, idx) => { %>
+          <div class="panel price-card <%= tier.featured ? 'highlight' : '' %> fade-up" style="animation-delay: 0.<%= idx %>s;">
+            <h3><%= tier.name %></h3>
+            <div class="price-tag"><%= tier.price %><span><%= tier.period %></span></div>
+            <ul class="feature-list">
+              <% (tier.features || []).forEach((feature) => { %>
+                <li><%= feature %></li>
+              <% }) %>
+            </ul>
+            <a class="<%= tier.featured ? 'primary-button' : 'secondary-button' %>" href="/signup">Choose <%= tier.name %></a>
+          </div>
+        <% }) %>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head fade-up">
+        <h2><%= testimonials.title || 'What members say' %></h2>
+        <p><%= testimonials.text || '' %></p>
+      </div>
+      <div class="grid-3">
+        <% (testimonials.items || []).forEach((quote, idx) => { %>
+          <div class="panel testimonial fade-up" style="animation-delay: 0.<%= idx %>8s;"> <%= quote %> </div>
+        <% }) %>
+      </div>
+    </section>
+
+    <section id="faq" class="section alt">
+      <div class="section-head fade-up">
+        <h2><%= faq.title || 'Frequently asked questions' %></h2>
+      </div>
+      <div class="faq">
+        <% (faq.items || []).forEach((item, idx) => { %>
+          <div class="faq-item fade-up" style="animation-delay: 0.<%= idx %>8s;">
+            <h4><%= item.question %></h4>
+            <p><%= item.answer %></p>
+          </div>
+        <% }) %>
+      </div>
+    </section>
+
+    <section id="contact" class="section">
+      <div class="section-head fade-up">
+        <h2><%= contact.title || 'Visit us' %></h2>
+        <p><%= contact.text || '' %></p>
+      </div>
+      <div class="contact-grid">
+        <div class="panel">
+          <h3>Ironline Athletics</h3>
+          <p><%= contact.addressLine1 || '' %></p>
+          <p><%= contact.addressLine2 || '' %></p>
+          <p><%= contact.hours || '' %></p>
+          <p><strong><%= contact.email || '' %></strong></p>
+        </div>
+        <form id="contact-form" class="panel contact-form">
+          <label for="contact-name">Name</label>
+          <input id="contact-name" type="text" placeholder="Your name" required />
+          <label for="contact-email">Email</label>
+          <input id="contact-email" type="email" placeholder="you@example.com" required />
+          <label for="contact-message">Message</label>
+          <textarea id="contact-message" rows="4" placeholder="How can we help?" required></textarea>
+          <div id="contact-status" class="form-note" style="display:none;"></div>
+          <button type="submit">Send message</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div><%= footer.copyright || '© 2026 Ironline Athletics. All rights reserved.' %></div>
+    <div class="footer-links">
+      <a href="/signup">Sign up</a>
+      <a href="/login">Log in</a>
+      <a href="/blog">Journal</a>
+      <a href="#faq">FAQ</a>
+    </div>
+  </footer>
+
+  <script>
+    const contactForm = document.getElementById('contact-form');
+    const contactStatus = document.getElementById('contact-status');
+
+    contactForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      contactStatus.style.display = 'none';
+      contactStatus.textContent = '';
+
+      const payload = {
+        name: document.getElementById('contact-name').value.trim(),
+        email: document.getElementById('contact-email').value.trim(),
+        message: document.getElementById('contact-message').value.trim(),
+      };
+
+      try {
+        const res = await fetch('/contact', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+
+        if (!res.ok) {
+          const message = await res.text();
+          contactStatus.textContent = message || 'Unable to send message.';
+          contactStatus.style.display = 'block';
+          return;
+        }
+
+        contactStatus.textContent = 'Message sent. We will get back to you shortly.';
+        contactStatus.style.display = 'block';
+        contactForm.reset();
+      } catch (err) {
+        contactStatus.textContent = 'Network error. Please try again later.';
+        contactStatus.style.display = 'block';
+      }
+    });
+  </script>
+</body>
+</html>
