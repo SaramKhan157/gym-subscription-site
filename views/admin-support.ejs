@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Support Inbox · Ironline Athletics</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="csrf-token" content="<%= csrfToken %>" />
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <% const supportList = supportThreads || []; %>
+  <div class="bg-orb orb-a"></div>
+  <div class="bg-orb orb-b"></div>
+  <div class="noise"></div>
+
+  <main class="section admin">
+    <header class="admin-header">
+      <div>
+        <h1>Support Inbox</h1>
+        <p>Handle website enquiries, member support messages, and owner/admin replies in one dedicated workspace.</p>
+      </div>
+      <div class="admin-actions">
+        <a class="secondary-button" href="/admin">Back to dashboard</a>
+        <% if (perms && perms.includes('users')) { %>
+          <a class="secondary-button" href="/admin/users">Admin users</a>
+        <% } %>
+        <% if (perms && perms.includes('analytics')) { %>
+          <a class="secondary-button" href="/admin/analytics">Analytics</a>
+        <% } %>
+        <% if (perms && perms.includes('media')) { %>
+          <a class="secondary-button" href="/admin/media">Media library</a>
+        <% } %>
+        <form method="POST" action="/admin/logout">
+          <button type="submit" class="secondary-button">Log out</button>
+        </form>
+      </div>
+    </header>
+
+    <section class="panel admin-panel">
+      <h2>Start or continue a conversation</h2>
+      <p class="helper-text">Use this form to reply to members or start a conversation with someone new.</p>
+      <form class="panel support-admin-form" method="POST" action="/admin/support/send">
+        <div class="admin-grid">
+          <div>
+            <label>Member name</label>
+            <input name="memberName" type="text" placeholder="Optional display name" />
+          </div>
+          <div>
+            <label>Member email</label>
+            <input name="memberEmail" type="email" placeholder="member@example.com" required />
+          </div>
+        </div>
+        <label>Message</label>
+        <textarea name="message" rows="3" placeholder="Send a direct note from the admin team." required></textarea>
+        <button type="submit">Send message</button>
+      </form>
+    </section>
+
+    <section class="panel admin-panel">
+      <h2>Conversation threads</h2>
+      <p class="helper-text">Newest conversations appear first so the team can respond quickly.</p>
+
+      <div class="admin-list">
+        <% if (supportList.length === 0) { %>
+          <p>No support conversations yet.</p>
+        <% } %>
+        <% supportList.forEach((thread) => { %>
+          <div class="panel support-thread-card">
+            <div class="admin-card-header">
+              <div>
+                <strong><%= thread.memberName %></strong>
+                <p class="helper-text"><%= thread.email %></p>
+              </div>
+              <span class="blog-tag"><%= thread.entries.length %> messages</span>
+            </div>
+
+            <div class="support-thread support-thread-admin">
+              <% thread.entries.forEach((entry) => { %>
+                <article class="support-bubble support-bubble-<%= entry.role %>">
+                  <div class="support-meta">
+                    <strong><%= entry.role === 'admin' ? 'Ironline Team' : entry.name %></strong>
+                    <span><%= new Date(entry.createdAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) %></span>
+                  </div>
+                  <p><%= entry.body %></p>
+                </article>
+              <% }) %>
+            </div>
+
+            <form method="POST" action="/admin/support/send" class="support-reply-form">
+              <input type="hidden" name="memberName" value="<%= thread.memberName %>" />
+              <input type="hidden" name="memberEmail" value="<%= thread.email %>" />
+              <label>Reply</label>
+              <textarea name="message" rows="3" placeholder="Reply to <%= thread.memberName %>" required></textarea>
+              <button type="submit">Send reply</button>
+            </form>
+          </div>
+        <% }) %>
+      </div>
+    </section>
+  </main>
+  <script src="/csrf.js"></script>
+</body>
+</html>

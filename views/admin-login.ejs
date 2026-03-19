@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Admin Login · Ironline Athletics</title>
+  <title>Admin Login · <%= siteBrand %></title>
+  <meta name="author" content="<%= siteOwner %>" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="csrf-token" content="<%= csrfToken %>" />
   <link rel="stylesheet" href="/styles.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -31,7 +33,12 @@
 
         <button type="submit">Log in</button>
       </form>
+      <p class="helper-text ownership-note">Owned and created by <strong><%= siteOwner %></strong>.</p>
     </section>
   </main>
+  <footer class="site-footer page-footer">
+    <div>© <%= currentYear %> <%= siteBrand %>. <%= siteOwnershipLine %>.</div>
+  </footer>
+  <script src="/csrf.js"></script>
 </body>
 </html>

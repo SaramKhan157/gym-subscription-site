@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Member Login · Ironline Athletics</title>
+  <title>Member Login · <%= siteBrand %></title>
+  <meta name="author" content="<%= siteOwner %>" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="csrf-token" content="<%= csrfToken %>" />
   <link rel="stylesheet" href="/styles.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,7 +36,13 @@
       </form>
 
       <p class="helper-text">New here? <a class="text-link" href="/signup">Create an account</a>.</p>
+      <p class="helper-text">Staff member? <a class="text-link" href="/admin/login">Admin login</a>.</p>
     </section>
   </main>
+  <footer class="site-footer page-footer">
+    <div>© <%= currentYear %> <%= siteBrand %>. <%= siteOwnershipLine %>.</div>
+  </footer>
+  <script src="/csrf.js"></script>
+  <script src="/chatbot.js"></script>
 </body>
 </html>

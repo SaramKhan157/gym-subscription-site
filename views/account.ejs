@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Your Account · Ironline Athletics</title>
+  <title>Your Account · <%= siteBrand %></title>
+  <meta name="author" content="<%= siteOwner %>" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="csrf-token" content="<%= csrfToken %>" />
   <link rel="stylesheet" href="/styles.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,13 +16,53 @@
   <div class="noise"></div>
 
   <main class="page">
-    <section class="card">
+    <section class="card account-card">
       <h1>Welcome back, <%= member.name %></h1>
       <p>Status: <strong><%= member.status %></strong></p>
       <p>Email: <strong><%= member.email %></strong></p>
+      <% if (member.planName) { %>
+        <p>Membership: <strong><%= member.planName %></strong> <%= member.planPrice ? `(${member.planPrice}${member.planPeriod || ''})` : '' %></p>
+      <% } %>
       <% if (member.subscriptionId) { %>
         <p>Subscription ID: <strong><%= member.subscriptionId %></strong></p>
       <% } %>
+
+      <section id="support" class="support-panel">
+        <h2>Support inbox</h2>
+        <p class="helper-text">Message the Ironline team directly from your account. Replies from staff will appear here, and email notifications can also be sent when they are enabled.</p>
+
+        <% if (supportNotice) { %>
+          <div class="form-note"><%= supportNotice %></div>
+        <% } %>
+
+        <% if (supportError) { %>
+          <div class="form-error"><%= supportError %></div>
+        <% } %>
+
+        <form method="POST" action="/account/support" class="support-form">
+          <label for="support-message">New message</label>
+          <textarea id="support-message" name="message" rows="4" placeholder="Ask about billing, classes, training, or anything else." required></textarea>
+          <button type="submit">Send to support</button>
+        </form>
+
+        <div class="support-thread">
+          <% if (!supportEntries || supportEntries.length === 0) { %>
+            <div class="panel support-bubble support-bubble-empty">
+              No messages yet. Start the conversation above and the team can reply here.
+            </div>
+          <% } %>
+
+          <% (supportEntries || []).forEach((entry) => { %>
+            <article class="support-bubble support-bubble-<%= entry.role %>">
+              <div class="support-meta">
+                <strong><%= entry.role === 'admin' ? 'Ironline Team' : member.name %></strong>
+                <span><%= new Date(entry.createdAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) %></span>
+              </div>
+              <p><%= entry.body %></p>
+            </article>
+          <% }) %>
+        </div>
+      </section>
 
       <form method="POST" action="/logout">
         <button type="submit">Log out</button>
@@ -29,5 +71,10 @@
       <a class="text-link" href="/">Back to home</a>
     </section>
   </main>
+  <footer class="site-footer page-footer">
+    <div>© <%= currentYear %> <%= siteBrand %>. <%= siteOwnershipLine %>.</div>
+  </footer>
+  <script src="/csrf.js"></script>
+  <script src="/chatbot.js"></script>
 </body>
 </html>

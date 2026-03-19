@@ -5,9 +5,12 @@
   "description": "Gym membership signup with Stripe Checkout and MongoDB",
   "main": "app.js",
   "scripts": {
+    "db:start": "mkdir -p .mongodb-data && mongod --dbpath .mongodb-data --bind_ip 127.0.0.1 --port 27017 --nounixsocket --logpath /tmp/gym-mongod.log --fork",
+    "db:stop": "mongod --dbpath .mongodb-data --shutdown",
     "start": "node app.js",
     "dev": "node app.js",
-    "db:check": "node scripts/db-check.js"
+    "db:check": "node scripts/db-check.js",
+    "deploy:check": "node scripts/deploy-check.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -18,7 +21,7 @@
     "express-session": "^1.18.1",
     "mongoose": "^8.13.2",
     "multer": "^1.4.5-lts.1",
-    "nodemailer": "^6.10.1",
+    "nodemailer": "^8.0.3",
     "stripe": "^18.1.0"
   }
 }

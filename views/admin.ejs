@@ -3,6 +3,7 @@
 <head>
   <title>Admin · Ironline Athletics</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="csrf-token" content="<%= csrfToken %>" />
   <link rel="stylesheet" href="/styles.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,11 +19,22 @@
   <% const pricingTiers = c.pricing && c.pricing.tiers && c.pricing.tiers.length ? c.pricing.tiers : [{}, {}, {}]; %>
   <% const testimonialItems = c.testimonials && c.testimonials.items && c.testimonials.items.length ? c.testimonials.items : ['', '', '']; %>
   <% const faqItems = c.faq && c.faq.items && c.faq.items.length ? c.faq.items : [{}, {}, {}]; %>
+  <% let socialItems = Array.isArray(c.social)
+    ? c.social.filter((item) => item && (item.label || item.url))
+    : Object.entries(c.social || {})
+        .map(([label, url]) => ({ label: label.charAt(0).toUpperCase() + label.slice(1), url }))
+        .filter((item) => item.url); %>
+  <% if (!socialItems.length) { socialItems = [{ label: '', url: '' }]; } %>
   <% const canContent = perms && perms.includes('content'); %>
   <% const canBlog = perms && perms.includes('blog'); %>
   <% const canMedia = perms && perms.includes('media'); %>
   <% const canContact = perms && perms.includes('contact'); %>
   <% const canUsers = perms && perms.includes('users'); %>
+  <% const canAnalytics = perms && perms.includes('analytics'); %>
+  <% const revenueTotals = revenue && revenue.totals ? revenue.totals : {}; %>
+  <% const trainerCount = trainerItems.filter((item) => item && item.name).length; %>
+  <% const publishedCount = (posts || []).filter((post) => post.status === 'published').length; %>
+  <% const messageCount = (messages || []).length; %>
   <div class="bg-orb orb-a"></div>
   <div class="bg-orb orb-b"></div>
   <div class="noise"></div>
@@ -31,9 +43,18 @@
     <header class="admin-header">
       <div>
         <h1>Admin Dashboard</h1>
-        <p>Manage site content, blog posts, and contact messages.</p>
+        <p>Manage site content, staff access, support conversations, and business metrics.</p>
       </div>
       <div class="admin-actions">
+        <% if (canContact) { %>
+          <a class="secondary-button" href="/admin/support">Support inbox</a>
+        <% } %>
+        <% if (canUsers) { %>
+          <a class="secondary-button" href="/admin/users">Admin users</a>
+        <% } %>
+        <% if (canAnalytics) { %>
+          <a class="secondary-button" href="/admin/analytics">Analytics</a>
+        <% } %>
         <% if (canMedia) { %>
           <a class="secondary-button" href="/admin/media">Media library</a>
         <% } %>
@@ -47,11 +68,74 @@
       <div class="form-error" role="alert"><%= error %></div>
     <% } %>
 
+    <section class="admin-overview">
+      <div class="panel admin-stat-card">
+        <span class="admin-stat-label">Your role</span>
+        <strong><%= currentAdmin && currentAdmin.role ? currentAdmin.role : 'admin' %></strong>
+      </div>
+      <% if (canContent) { %>
+        <div class="panel admin-stat-card">
+          <span class="admin-stat-label">Trainer profiles</span>
+          <strong><%= trainerCount %></strong>
+        </div>
+      <% } %>
+      <% if (canBlog) { %>
+        <div class="panel admin-stat-card">
+          <span class="admin-stat-label">Published posts</span>
+          <strong><%= publishedCount %></strong>
+        </div>
+      <% } %>
+      <% if (canContact) { %>
+        <div class="panel admin-stat-card">
+          <span class="admin-stat-label">Contact messages</span>
+          <strong><%= messageCount %></strong>
+        </div>
+      <% } %>
+      <% if (canAnalytics) { %>
+        <div class="panel admin-stat-card">
+          <span class="admin-stat-label">Active members</span>
+          <strong><%= revenueTotals.activeMembers || 0 %></strong>
+        </div>
+        <div class="panel admin-stat-card">
+          <span class="admin-stat-label">Projected monthly revenue</span>
+          <strong><%= revenueTotals.monthlyRecurringRevenue || '£0.00' %></strong>
+        </div>
+      <% } %>
+    </section>
+
+    <nav class="panel admin-nav-panel">
+      <span class="admin-nav-title">Quick navigation</span>
+      <div class="admin-nav-links">
+        <% if (canContent) { %><a href="#content">Homepage</a><% } %>
+        <% if (canBlog) { %><a href="#blog">Blog</a><% } %>
+        <% if (canContact) { %><a href="/admin/support">Support inbox</a><% } %>
+        <% if (canUsers) { %><a href="/admin/users">Admin users</a><% } %>
+        <% if (canAnalytics) { %><a href="/admin/analytics">Analytics</a><% } %>
+      </div>
+    </nav>
+
+    <div class="admin-layout">
+      <div class="admin-main">
+
     <% if (canContent) { %>
-    <section class="panel admin-panel">
+    <section class="panel admin-panel" id="content">
       <h2>Homepage content</h2>
+      <p class="helper-text">Work top to bottom and save once at the end. Every field here updates the public homepage.</p>
       <form method="POST" action="/admin/content" enctype="multipart/form-data">
-        <h3>Hero</h3>
+        <div class="admin-save-row">
+          <span class="helper-text">Editing the main website experience.</span>
+          <div class="admin-save-actions">
+            <button type="button" class="secondary-button admin-toggle-sections" data-action="expand">Expand all</button>
+            <button type="button" class="secondary-button admin-toggle-sections" data-action="collapse">Collapse all</button>
+            <button type="submit">Save homepage content</button>
+          </div>
+        </div>
+
+        <details class="admin-accordion" id="content-hero" open>
+          <summary>
+            <span>Hero</span>
+            <small>First impression, headline, and primary calls to action.</small>
+          </summary>
         <div class="admin-grid">
           <div>
             <label>Pill</label>
@@ -74,8 +158,13 @@
             <input name="hero_cta_secondary" type="text" value="<%= c.hero?.ctaSecondary || '' %>" />
           </div>
         </div>
+        </details>
 
-        <h3>Stats</h3>
+        <details class="admin-accordion" id="content-stats">
+          <summary>
+            <span>Stats</span>
+            <small>Short proof points shown near the top of the homepage.</small>
+          </summary>
         <div class="admin-grid">
           <% stats.forEach((stat, idx) => { %>
             <div>
@@ -88,8 +177,13 @@
             </div>
           <% }) %>
         </div>
+        </details>
 
-        <h3>About</h3>
+        <details class="admin-accordion" id="content-about">
+          <summary>
+            <span>About</span>
+            <small>Explain the gym philosophy and what makes the experience different.</small>
+          </summary>
         <label>Title</label>
         <input name="about_title" type="text" value="<%= c.about?.title || '' %>" />
         <label>Text</label>
@@ -106,8 +200,13 @@
             </div>
           <% }) %>
         </div>
+        </details>
 
-        <h3>Classes</h3>
+        <details class="admin-accordion" id="content-classes">
+          <summary>
+            <span>Classes</span>
+            <small>Keep these short and scannable so visitors can understand your offer quickly.</small>
+          </summary>
         <label>Title</label>
         <input name="classes_title" type="text" value="<%= c.classes?.title || '' %>" />
         <label>Text</label>
@@ -120,8 +219,13 @@
             </div>
           <% }) %>
         </div>
+        </details>
 
-        <h3>Trainers</h3>
+        <details class="admin-accordion" id="content-trainers">
+          <summary>
+            <span>Trainers</span>
+            <small>Add names, roles, and either paste an image URL or upload a photo.</small>
+          </summary>
         <label>Title</label>
         <input name="trainers_title" type="text" value="<%= c.trainers?.title || '' %>" />
         <label>Text</label>
@@ -146,8 +250,13 @@
             </div>
           </div>
         <% }) %>
+        </details>
 
-        <h3>Facility</h3>
+        <details class="admin-accordion" id="content-facility">
+          <summary>
+            <span>Facility</span>
+            <small>Drag to reorder the gallery. The first images tend to get the most attention.</small>
+          </summary>
         <label>Title</label>
         <input name="facility_title" type="text" value="<%= c.facility?.title || '' %>" />
         <label>Text</label>
@@ -166,8 +275,13 @@
         <textarea name="facility_images_urls" id="facility_images_urls" class="rt-source"></textarea>
         <label>Upload gallery images</label>
         <input name="facility_images_files" type="file" accept="image/*" multiple />
+        </details>
 
-        <h3>Pricing</h3>
+        <details class="admin-accordion" id="content-pricing">
+          <summary>
+            <span>Pricing</span>
+            <small>These cards should match the membership options you want visitors to compare.</small>
+          </summary>
         <label>Title</label>
         <input name="pricing_title" type="text" value="<%= c.pricing?.title || '' %>" />
         <label>Text</label>
@@ -180,14 +294,27 @@
             <input name="tier_price_<%= idx + 1 %>" type="text" value="<%= tier.price || '' %>" />
             <label>Period</label>
             <input name="tier_period_<%= idx + 1 %>" type="text" value="<%= tier.period || '' %>" />
+            <label>Stripe Price ID</label>
+            <input name="tier_stripe_price_<%= idx + 1 %>" type="text" value="<%= tier.stripePriceId || '' %>" placeholder="price_..." />
             <label>Featured</label>
-            <input name="tier_featured_<%= idx + 1 %>" type="checkbox" <%= tier.featured ? 'checked' : '' %> />
+            <label class="selection-toggle">
+              <input name="tier_featured_<%= idx + 1 %>" type="checkbox" <%= tier.featured ? 'checked' : '' %> />
+              <span class="selection-toggle-body">
+                <strong>Highlight this membership</strong>
+                <small>Use the standout pricing style so this plan gets extra attention on the public site.</small>
+              </span>
+            </label>
             <label>Features (one per line)</label>
             <textarea name="tier_features_<%= idx + 1 %>" rows="3"><%= (tier.features || []).join('\n') %></textarea>
           </div>
         <% }) %>
+        </details>
 
-        <h3>Testimonials</h3>
+        <details class="admin-accordion" id="content-testimonials">
+          <summary>
+            <span>Testimonials</span>
+            <small>Short, believable quotes work best here.</small>
+          </summary>
         <label>Title</label>
         <input name="testimonials_title" type="text" value="<%= c.testimonials?.title || '' %>" />
         <label>Text</label>
@@ -200,8 +327,13 @@
             </div>
           <% }) %>
         </div>
+        </details>
 
-        <h3>FAQ</h3>
+        <details class="admin-accordion" id="content-faq">
+          <summary>
+            <span>FAQ</span>
+            <small>Use this section to remove common signup objections before someone contacts you.</small>
+          </summary>
         <label>Title</label>
         <input name="faq_title" type="text" value="<%= c.faq?.title || '' %>" />
         <div class="admin-grid">
@@ -216,8 +348,13 @@
             </div>
           <% }) %>
         </div>
+        </details>
 
-        <h3>Contact</h3>
+        <details class="admin-accordion" id="content-contact">
+          <summary>
+            <span>Contact</span>
+            <small>These details also help power the customer chatbot responses.</small>
+          </summary>
         <label>Title</label>
         <input name="contact_title" type="text" value="<%= c.contact?.title || '' %>" />
         <label>Text</label>
@@ -236,193 +373,265 @@
             <input name="contact_hours" type="text" value="<%= c.contact?.hours || '' %>" />
           </div>
           <div>
+            <label>Phone</label>
+            <input name="contact_phone" type="text" value="<%= c.contact?.phone || '' %>" />
+          </div>
+          <div>
             <label>Email</label>
             <input name="contact_email" type="text" value="<%= c.contact?.email || '' %>" />
           </div>
+          <div>
+            <label>Map link</label>
+            <input name="contact_map_link" type="text" value="<%= c.contact?.mapLink || '' %>" placeholder="https://maps.google.com/..." />
+          </div>
+          <div class="admin-grid-span-2">
+            <label>Map embed URL</label>
+            <input name="contact_map_embed" type="text" value="<%= c.contact?.mapEmbedUrl || '' %>" placeholder="Paste a Google Maps embed URL if you want a live map on the site." />
+          </div>
+          <div class="admin-grid-span-2">
+            <label>Show live map</label>
+            <label class="selection-toggle">
+              <input name="contact_map_enabled" type="checkbox" <%= c.contact?.mapEnabled ? 'checked' : '' %> />
+              <span class="selection-toggle-body">
+                <strong>Enable live map embed</strong>
+                <small>Turn this on when you want the homepage contact section to display the embedded map panel.</small>
+              </span>
+            </label>
+          </div>
         </div>
 
-        <h3>Footer</h3>
+        <h3>Social links</h3>
+        <div class="social-links-builder" id="social-links-builder">
+          <% socialItems.forEach((item, idx) => { %>
+            <div class="social-link-row">
+              <div>
+                <label>Platform name</label>
+                <input name="social_label" type="text" value="<%= item.label || '' %>" placeholder="Instagram, Threads, WhatsApp, X..." />
+              </div>
+              <div>
+                <label>Profile URL</label>
+                <input name="social_url" type="text" value="<%= item.url || '' %>" placeholder="https://..." />
+              </div>
+              <div class="social-row-actions">
+                <button type="button" class="secondary-button remove-social-link" <%= socialItems.length === 1 && idx === 0 ? 'disabled' : '' %>>Remove</button>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+        <div class="admin-actions">
+          <button type="button" class="secondary-button" id="add-social-link">Add another social platform</button>
+        </div>
+        <p class="helper-text">Add as many social links as you want. You are not limited to preset networks, so the label can be anything from Instagram or Threads to WhatsApp, Strava, or YouTube.</p>
+        </details>
+
+        <details class="admin-accordion" id="content-footer">
+          <summary>
+            <span>Footer</span>
+            <small>Usually just copyright or short business text.</small>
+          </summary>
         <label>Copyright</label>
         <input name="footer_copyright" type="text" value="<%= c.footer?.copyright || '' %>" />
+        </details>
 
-        <button type="submit">Save homepage content</button>
+        <div class="admin-save-row">
+          <span class="helper-text">Save when you are happy with all sections.</span>
+          <button type="submit">Save homepage content</button>
+        </div>
       </form>
     </section>
     <% } %>
 
     <% if (canBlog) { %>
-    <section class="panel admin-panel">
+    <section class="panel admin-panel" id="blog">
       <h2>Blog posts</h2>
-      <form class="admin-form" method="POST" action="/admin/posts" enctype="multipart/form-data">
-        <h3>Create new post</h3>
-        <div class="admin-grid">
-          <div>
-            <label>Title</label>
-            <input name="title" type="text" required />
-          </div>
-          <div>
-            <label>Slug (optional)</label>
-            <input name="slug" type="text" placeholder="auto-generated if blank" />
-          </div>
-          <div>
-            <label>Tag</label>
-            <input name="tag" type="text" placeholder="Training" />
-          </div>
-          <div>
-            <label>Cover image URL</label>
-            <input name="coverImage" type="text" placeholder="https://..." />
-          </div>
-          <div>
-            <label>Upload cover image</label>
-            <input name="coverImageFile" type="file" accept="image/*" />
-          </div>
+      <p class="helper-text">The blog editor now works like the homepage editor, with dropdown panels so you can open only the post you want to work on.</p>
+      <div class="admin-save-row">
+        <span class="helper-text">Open one panel at a time to keep editing focused.</span>
+        <div class="admin-save-actions">
+          <button type="button" class="secondary-button admin-toggle-blog" data-action="expand">Expand all</button>
+          <button type="button" class="secondary-button admin-toggle-blog" data-action="collapse">Collapse all</button>
         </div>
-        <label>Excerpt</label>
-        <textarea name="excerpt" rows="3" required></textarea>
-        <label>Content</label>
-        <div class="rt-toolbar">
-          <button type="button" data-cmd="bold"><strong>B</strong></button>
-          <button type="button" data-cmd="italic"><em>I</em></button>
-          <button type="button" data-cmd="underline"><span style="text-decoration: underline;">U</span></button>
-          <button type="button" data-cmd="insertUnorderedList">• List</button>
-          <button type="button" data-cmd="insertOrderedList">1. List</button>
-          <button type="button" data-cmd="createLink">Link</button>
-          <button type="button" data-cmd="insertImage">Image</button>
-          <button type="button" data-cmd="insertVideo">Video</button>
-        </div>
-        <div class="rt-editor" data-target="content-new"></div>
-        <textarea name="content" id="content-new" class="rt-source" rows="5" required></textarea>
-        <label>Status</label>
-        <select name="status">
-          <option value="draft">Draft</option>
-          <option value="published">Published</option>
-        </select>
-        <button type="submit">Publish post</button>
-      </form>
-
-      <div class="admin-list">
-        <% posts.forEach((post) => { %>
-          <form class="panel admin-card" method="POST" action="/admin/posts/<%= post._id %>" enctype="multipart/form-data">
-            <div class="admin-card-header">
-              <strong><%= post.title %></strong>
-              <span class="blog-tag"><%= post.status %></span>
-            </div>
-            <label>Title</label>
-            <input name="title" type="text" value="<%= post.title %>" required />
-            <label>Slug</label>
-            <input name="slug" type="text" value="<%= post.slug %>" />
-            <label>Tag</label>
-            <input name="tag" type="text" value="<%= post.tag %>" />
-            <label>Cover image URL</label>
-            <input name="coverImage" type="text" value="<%= post.coverImage || '' %>" />
-            <label>Upload cover image</label>
-            <input name="coverImageFile" type="file" accept="image/*" />
-            <label>Excerpt</label>
-            <textarea name="excerpt" rows="2"><%= post.excerpt %></textarea>
-            <label>Content</label>
-            <div class="rt-toolbar">
-              <button type="button" data-cmd="bold"><strong>B</strong></button>
-              <button type="button" data-cmd="italic"><em>I</em></button>
-              <button type="button" data-cmd="underline"><span style="text-decoration: underline;">U</span></button>
-              <button type="button" data-cmd="insertUnorderedList">• List</button>
-              <button type="button" data-cmd="insertOrderedList">1. List</button>
-              <button type="button" data-cmd="createLink">Link</button>
-              <button type="button" data-cmd="insertImage">Image</button>
-              <button type="button" data-cmd="insertVideo">Video</button>
-            </div>
-            <div class="rt-editor" data-target="content-<%= post._id %>"></div>
-            <textarea name="content" id="content-<%= post._id %>" class="rt-source" rows="4"><%- post.content %></textarea>
-            <label>Status</label>
-            <select name="status">
-              <option value="draft" <%= post.status === 'draft' ? 'selected' : '' %>>Draft</option>
-              <option value="published" <%= post.status === 'published' ? 'selected' : '' %>>Published</option>
-            </select>
-            <div class="admin-actions">
-              <button type="submit">Save changes</button>
-              <button type="submit" formaction="/admin/posts/<%= post._id %>/delete" formmethod="POST" class="secondary-button">Delete</button>
-            </div>
-          </form>
-        <% }) %>
       </div>
-    </section>
-    <% } %>
 
-    <% if (canContact) { %>
-    <section class="panel admin-panel">
-      <h2>Contact messages</h2>
-      <div class="admin-list">
-        <% if (messages.length === 0) { %>
-          <p>No messages yet.</p>
-        <% } %>
-        <% messages.forEach((msg) => { %>
-          <div class="panel admin-card">
-            <div class="admin-card-header">
-              <strong><%= msg.name %></strong>
-              <span><%= msg.createdAt.toDateString() %></span>
-            </div>
-            <p><strong>Email:</strong> <%= msg.email %></p>
-            <p><%= msg.message %></p>
-          </div>
-        <% }) %>
-      </div>
-    </section>
-    <% } %>
-
-    <% if (canUsers) { %>
-      <section class="panel admin-panel">
-        <h2>Admin users</h2>
-        <form class="admin-form" method="POST" action="/admin/users">
-          <h3>Add admin</h3>
+      <details class="admin-accordion blog-accordion" id="blog-create" open>
+        <summary>
+          <span>Create new post</span>
+          <small>Start a fresh article with title, excerpt, cover image, and rich content.</small>
+        </summary>
+        <form class="admin-form" method="POST" action="/admin/posts" enctype="multipart/form-data">
           <div class="admin-grid">
             <div>
-              <label>Email</label>
-              <input name="email" type="email" required />
+              <label>Title</label>
+              <input name="title" type="text" required />
             </div>
             <div>
-              <label>Password</label>
-              <input name="password" type="password" required />
+              <label>Slug (optional)</label>
+              <input name="slug" type="text" placeholder="auto-generated if blank" />
             </div>
             <div>
-              <label>Role</label>
-              <select name="role">
-                <option value="editor">Editor</option>
-                <option value="blog">Blog only</option>
-                <option value="content">Content only</option>
-                <option value="owner">Owner</option>
-              </select>
+              <label>Tag</label>
+              <input name="tag" type="text" placeholder="Training" />
+            </div>
+            <div>
+              <label>Cover image URL</label>
+              <input name="coverImage" type="text" placeholder="https://..." />
+            </div>
+            <div>
+              <label>Upload cover image</label>
+              <input name="coverImageFile" type="file" accept="image/*" />
             </div>
           </div>
-          <button type="submit">Create admin</button>
+          <label>Excerpt</label>
+          <textarea name="excerpt" rows="3" required></textarea>
+          <label>Content</label>
+          <div class="rt-toolbar">
+            <button type="button" data-cmd="bold"><strong>B</strong></button>
+            <button type="button" data-cmd="italic"><em>I</em></button>
+            <button type="button" data-cmd="underline"><span style="text-decoration: underline;">U</span></button>
+            <button type="button" data-cmd="insertUnorderedList">• List</button>
+            <button type="button" data-cmd="insertOrderedList">1. List</button>
+            <button type="button" data-cmd="createLink">Link</button>
+            <button type="button" data-cmd="insertImage">Image</button>
+            <button type="button" data-cmd="insertVideo">Video</button>
+          </div>
+          <div class="rt-editor" data-target="content-new"></div>
+          <textarea name="content" id="content-new" class="rt-source" rows="5" required></textarea>
+          <label>Status</label>
+          <select name="status">
+            <option value="draft">Draft</option>
+            <option value="published">Published</option>
+          </select>
+          <button type="submit">Publish post</button>
         </form>
+      </details>
 
-        <div class="admin-list">
-          <% admins.forEach((admin) => { %>
-            <form class="panel admin-card" method="POST" action="/admin/users/<%= admin._id %>">
-              <div class="admin-card-header">
-                <strong><%= admin.email %></strong>
-                <span class="blog-tag"><%= admin.role %></span>
+      <div class="admin-list">
+        <% if (!posts.length) { %>
+          <div class="panel">
+            <p>No blog posts yet. Use the panel above to publish your first one.</p>
+          </div>
+        <% } %>
+        <% posts.forEach((post, index) => { %>
+          <details class="admin-accordion blog-accordion" id="blog-post-<%= post._id %>" <%= index === 0 ? 'open' : '' %>>
+            <summary>
+              <span><%= post.title %></span>
+              <small><%= post.status === 'published' ? 'Published' : 'Draft' %> · <%= post.tag || 'General' %></small>
+            </summary>
+            <form class="admin-form" method="POST" action="/admin/posts/<%= post._id %>" enctype="multipart/form-data">
+              <div class="admin-grid">
+                <div>
+                  <label>Title</label>
+                  <input name="title" type="text" value="<%= post.title %>" required />
+                </div>
+                <div>
+                  <label>Slug</label>
+                  <input name="slug" type="text" value="<%= post.slug %>" />
+                </div>
+                <div>
+                  <label>Tag</label>
+                  <input name="tag" type="text" value="<%= post.tag %>" />
+                </div>
+                <div>
+                  <label>Cover image URL</label>
+                  <input name="coverImage" type="text" value="<%= post.coverImage || '' %>" />
+                </div>
+                <div>
+                  <label>Upload cover image</label>
+                  <input name="coverImageFile" type="file" accept="image/*" />
+                </div>
               </div>
-              <label>Role</label>
-              <select name="role">
-                <option value="editor" <%= admin.role === 'editor' ? 'selected' : '' %>>Editor</option>
-                <option value="blog" <%= admin.role === 'blog' ? 'selected' : '' %>>Blog only</option>
-                <option value="content" <%= admin.role === 'content' ? 'selected' : '' %>>Content only</option>
-                <option value="owner" <%= admin.role === 'owner' ? 'selected' : '' %>>Owner</option>
+              <label>Excerpt</label>
+              <textarea name="excerpt" rows="2"><%= post.excerpt %></textarea>
+              <label>Content</label>
+              <div class="rt-toolbar">
+                <button type="button" data-cmd="bold"><strong>B</strong></button>
+                <button type="button" data-cmd="italic"><em>I</em></button>
+                <button type="button" data-cmd="underline"><span style="text-decoration: underline;">U</span></button>
+                <button type="button" data-cmd="insertUnorderedList">• List</button>
+                <button type="button" data-cmd="insertOrderedList">1. List</button>
+                <button type="button" data-cmd="createLink">Link</button>
+                <button type="button" data-cmd="insertImage">Image</button>
+                <button type="button" data-cmd="insertVideo">Video</button>
+              </div>
+              <div class="rt-editor" data-target="content-<%= post._id %>"></div>
+              <textarea name="content" id="content-<%= post._id %>" class="rt-source" rows="4"><%- post.content %></textarea>
+              <label>Status</label>
+              <select name="status">
+                <option value="draft" <%= post.status === 'draft' ? 'selected' : '' %>>Draft</option>
+                <option value="published" <%= post.status === 'published' ? 'selected' : '' %>>Published</option>
               </select>
-              <label>Reset password</label>
-              <input name="password" type="password" placeholder="Leave blank to keep" />
               <div class="admin-actions">
-                <button type="submit">Save</button>
-                <button type="submit" formaction="/admin/users/<%= admin._id %>/delete" formmethod="POST" class="secondary-button">Delete</button>
+                <button type="submit">Save changes</button>
+                <button type="submit" formaction="/admin/posts/<%= post._id %>/delete" formmethod="POST" class="secondary-button">Delete</button>
               </div>
             </form>
-          <% }) %>
+          </details>
+        <% }) %>
+      </div>
+    </section>
+    <% } %>
+
+    <% if (canContact || canUsers) { %>
+      <section class="panel admin-panel">
+        <h2>Operations</h2>
+        <p class="helper-text">Support and staff management now live on their own pages so the main dashboard stays much easier to scan.</p>
+        <div class="grid-3">
+          <% if (canContact) { %>
+            <article class="panel">
+              <h3>Support inbox</h3>
+              <p>Open the dedicated support page to respond to members and website enquiries.</p>
+              <a class="primary-button" href="/admin/support">Open support inbox</a>
+            </article>
+          <% } %>
+          <% if (canUsers) { %>
+            <article class="panel">
+              <h3>Admin users</h3>
+              <p>Create staff accounts, remove former staff, and adjust role or permission levels in one place.</p>
+              <a class="primary-button" href="/admin/users">Manage admin users</a>
+            </article>
+          <% } %>
         </div>
       </section>
     <% } %>
+      </div>
+
+      <aside class="panel admin-sidebar">
+        <h3>Section navigator</h3>
+        <p class="helper-text">Jump straight to the part you want to update.</p>
+        <div class="admin-sidebar-links">
+          <% if (canAnalytics) { %>
+            <a href="/admin/analytics">Traffic analytics</a>
+          <% } %>
+          <% if (canContent) { %>
+            <a href="#content">Homepage editor</a>
+            <a href="#content-hero">Hero</a>
+            <a href="#content-stats">Stats</a>
+            <a href="#content-about">About</a>
+            <a href="#content-classes">Classes</a>
+            <a href="#content-trainers">Trainers</a>
+            <a href="#content-facility">Facility</a>
+            <a href="#content-pricing">Pricing</a>
+            <a href="#content-testimonials">Testimonials</a>
+            <a href="#content-faq">FAQ</a>
+            <a href="#content-contact">Contact</a>
+            <a href="#content-footer">Footer</a>
+          <% } %>
+          <% if (canBlog) { %>
+            <a href="#blog">Blog posts</a>
+            <a href="#blog-create">Create new post</a>
+          <% } %>
+          <% if (canContact) { %>
+            <a href="/admin/support">Support inbox</a>
+          <% } %>
+          <% if (canUsers) { %>
+            <a href="/admin/users">Admin users</a>
+          <% } %>
+        </div>
+      </aside>
+    </div>
   </main>
 
-  <script>
+  <script nonce="<%= cspNonce %>">
     const editors = document.querySelectorAll('.rt-editor');
     let activeEditor = null;
 
@@ -569,6 +778,101 @@
         syncFacility();
       });
     }
+
+    const contentSection = document.getElementById('content');
+    const accordions = contentSection ? contentSection.querySelectorAll('.admin-accordion') : [];
+    const blogSection = document.getElementById('blog');
+    const blogAccordions = blogSection ? blogSection.querySelectorAll('.blog-accordion') : [];
+    document.querySelectorAll('.admin-toggle-sections').forEach((button) => {
+      button.addEventListener('click', () => {
+        const shouldOpen = button.dataset.action === 'expand';
+        accordions.forEach((accordion) => {
+          accordion.open = shouldOpen;
+        });
+      });
+    });
+
+    document.querySelectorAll('.admin-toggle-blog').forEach((button) => {
+      button.addEventListener('click', () => {
+        const shouldOpen = button.dataset.action === 'expand';
+        blogAccordions.forEach((accordion) => {
+          accordion.open = shouldOpen;
+        });
+      });
+    });
+
+    document.querySelectorAll('.admin-sidebar-links a, .admin-nav-links a').forEach((link) => {
+      link.addEventListener('click', () => {
+        const hash = link.getAttribute('href');
+        if (!hash || !hash.startsWith('#')) return;
+        const target = document.querySelector(hash);
+        if (!target) return;
+        const accordion = target.classList.contains('admin-accordion') ? target : target.closest('.admin-accordion');
+        if (accordion) {
+          accordion.open = true;
+        }
+      });
+    });
+
+    if (window.location.hash) {
+      const target = document.querySelector(window.location.hash);
+      const accordion = target && (target.classList.contains('admin-accordion') ? target : target.closest('.admin-accordion'));
+      if (accordion) {
+        accordion.open = true;
+      }
+    }
+
+    const socialLinksBuilder = document.getElementById('social-links-builder');
+    const addSocialLinkButton = document.getElementById('add-social-link');
+
+    const updateSocialRemoveButtons = () => {
+      if (!socialLinksBuilder) return;
+      const rows = socialLinksBuilder.querySelectorAll('.social-link-row');
+      rows.forEach((row) => {
+        const button = row.querySelector('.remove-social-link');
+        if (!button) return;
+        button.disabled = rows.length === 1;
+      });
+    };
+
+    const createSocialRow = (label = '', url = '') => {
+      const row = document.createElement('div');
+      row.className = 'social-link-row';
+      row.innerHTML = `
+        <div>
+          <label>Platform name</label>
+          <input name="social_label" type="text" value="${label.replace(/"/g, '&quot;')}" placeholder="Instagram, Threads, WhatsApp, X..." />
+        </div>
+        <div>
+          <label>Profile URL</label>
+          <input name="social_url" type="text" value="${url.replace(/"/g, '&quot;')}" placeholder="https://..." />
+        </div>
+        <div class="social-row-actions">
+          <button type="button" class="secondary-button remove-social-link">Remove</button>
+        </div>
+      `;
+      return row;
+    };
+
+    if (socialLinksBuilder) {
+      socialLinksBuilder.addEventListener('click', (event) => {
+        if (!event.target.classList.contains('remove-social-link')) return;
+        const rows = socialLinksBuilder.querySelectorAll('.social-link-row');
+        if (rows.length === 1) return;
+        event.target.closest('.social-link-row').remove();
+        updateSocialRemoveButtons();
+      });
+      updateSocialRemoveButtons();
+    }
+
+    if (addSocialLinkButton && socialLinksBuilder) {
+      addSocialLinkButton.addEventListener('click', () => {
+        socialLinksBuilder.appendChild(createSocialRow());
+        updateSocialRemoveButtons();
+      });
+    }
+
   </script>
+  <script src="/csrf.js"></script>
 </body>
 </html>

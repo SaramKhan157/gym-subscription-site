@@ -30,6 +30,7 @@ const PricingTierSchema = new mongoose.Schema(
     name: String,
     price: String,
     period: String,
+    stripePriceId: String,
     featured: Boolean,
     features: [String],
   },
@@ -40,6 +41,14 @@ const FaqSchema = new mongoose.Schema(
   {
     question: String,
     answer: String,
+  },
+  { _id: false }
+);
+
+const SocialLinkSchema = new mongoose.Schema(
+  {
+    label: String,
+    url: String,
   },
   { _id: false }
 );
@@ -94,7 +103,15 @@ const SiteContentSchema = new mongoose.Schema(
       addressLine1: String,
       addressLine2: String,
       hours: String,
+      phone: String,
       email: String,
+      mapEnabled: Boolean,
+      mapEmbedUrl: String,
+      mapLink: String,
+    },
+    social: {
+      type: [SocialLinkSchema],
+      default: [],
     },
     footer: {
       copyright: String,

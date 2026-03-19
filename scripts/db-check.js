@@ -21,7 +21,7 @@ const mongoose = require('mongoose');
       indexes.forEach((idx) => console.log(`- ${idx.name}`));
     };
 
-    const checkList = ['members', 'webhooklogs', 'blogposts', 'sitecontents', 'contactmessages', 'adminusers', 'mediaassets', 'sessions'];
+    const checkList = ['members', 'webhooklogs', 'blogposts', 'sitecontents', 'contactmessages', 'adminusers', 'mediaassets', 'pageviews', 'sessions'];
     for (const name of checkList) {
       if (names.includes(name)) {
         await showIndex(name);

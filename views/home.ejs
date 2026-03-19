@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Ironline Athletics</title>
+  <title><%= siteBrand %></title>
+  <meta name="author" content="<%= siteOwner %>" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="csrf-token" content="<%= csrfToken %>" />
   <link rel="stylesheet" href="/styles.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,14 +22,35 @@
   <% const testimonials = c.testimonials || {}; %>
   <% const faq = c.faq || {}; %>
   <% const contact = c.contact || {}; %>
+  <% const social = c.social || {}; %>
   <% const footer = c.footer || {}; %>
+  <% const footerCopy = (footer.copyright || ('© ' + currentYear + ' ' + siteBrand + '.'))
+    .replace(/\s*Owned and created by .*$/i, '')
+    .trim(); %>
+  <% const socialLinks = Array.isArray(social)
+    ? social
+        .map((item, idx) => ({
+          key: `${(item && item.label ? item.label : 'social').toLowerCase().replace(/\s+/g, '-')}-${idx}`,
+          label: item && item.label ? item.label : 'Social',
+          url: item && item.url ? item.url : '',
+        }))
+        .filter((item) => /^https?:\/\//.test(item.url || ''))
+    : Object.entries(social || {})
+        .map(([key, url]) => ({
+          key,
+          label: key.charAt(0).toUpperCase() + key.slice(1),
+          url,
+        }))
+        .filter((item) => /^https?:\/\//.test(item.url || '')); %>
+  <% const mapEmbedUrl = contact.mapEnabled && /^https?:\/\//.test(contact.mapEmbedUrl || '') ? contact.mapEmbedUrl : ''; %>
+  <% const mapLink = /^https?:\/\//.test(contact.mapLink || '') ? contact.mapLink : ''; %>
 
   <div class="bg-orb orb-a"></div>
   <div class="bg-orb orb-b"></div>
   <div class="noise"></div>
 
   <header class="site-header">
-    <div class="logo">Ironline Athletics</div>
+    <div class="logo"><%= siteBrand %></div>
     <nav class="nav">
       <a href="#about">About</a>
       <a href="#classes">Classes</a>
@@ -187,13 +210,40 @@
         <p><%= contact.text || '' %></p>
       </div>
       <div class="contact-grid">
-        <div class="panel">
-          <h3>Ironline Athletics</h3>
+        <div class="panel contact-card">
+          <h3><%= siteBrand %></h3>
           <p><%= contact.addressLine1 || '' %></p>
           <p><%= contact.addressLine2 || '' %></p>
           <p><%= contact.hours || '' %></p>
+          <% if (contact.phone) { %>
+            <p><strong><%= contact.phone %></strong></p>
+          <% } %>
           <p><strong><%= contact.email || '' %></strong></p>
+          <% if (mapLink) { %>
+            <a class="secondary-button contact-map-link" href="<%= mapLink %>" target="_blank" rel="noreferrer">Open in Maps</a>
+          <% } %>
+          <% if (socialLinks.length) { %>
+            <div class="social-links">
+              <% socialLinks.forEach((item) => { %>
+                <a href="<%= item.url %>" target="_blank" rel="noreferrer"><%= item.label %></a>
+              <% }) %>
+            </div>
+          <% } %>
         </div>
+        <% if (mapEmbedUrl) { %>
+          <div class="panel map-panel">
+            <h3>Find us</h3>
+            <div class="map-frame">
+              <iframe
+                src="<%= mapEmbedUrl %>"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+                allowfullscreen
+                title="Gym location map">
+              </iframe>
+            </div>
+          </div>
+        <% } %>
         <form id="contact-form" class="panel contact-form">
           <label for="contact-name">Name</label>
           <input id="contact-name" type="text" placeholder="Your name" required />
@@ -209,16 +259,24 @@
   </main>
 
   <footer class="site-footer">
-    <div><%= footer.copyright || '© 2026 Ironline Athletics. All rights reserved.' %></div>
+    <div><%= footerCopy %></div>
+    <div><%= siteOwnershipLine %>.</div>
     <div class="footer-links">
       <a href="/signup">Sign up</a>
       <a href="/login">Log in</a>
       <a href="/blog">Journal</a>
       <a href="#faq">FAQ</a>
     </div>
+    <% if (socialLinks.length) { %>
+      <div class="footer-social">
+        <% socialLinks.forEach((item) => { %>
+          <a href="<%= item.url %>" target="_blank" rel="noreferrer"><%= item.label %></a>
+        <% }) %>
+      </div>
+    <% } %>
   </footer>
 
-  <script>
+  <script nonce="<%= cspNonce %>">
     const contactForm = document.getElementById('contact-form');
     const contactStatus = document.getElementById('contact-status');
 
@@ -256,5 +314,7 @@
       }
     });
   </script>
+  <script src="/csrf.js"></script>
+  <script src="/chatbot.js"></script>
 </body>
 </html>

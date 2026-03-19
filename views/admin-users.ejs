@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Admin Users · Ironline Athletics</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="csrf-token" content="<%= csrfToken %>" />
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <% const roleConfig = roleOptions || []; %>
+  <% const permissionConfig = permissionOptions || []; %>
+  <div class="bg-orb orb-a"></div>
+  <div class="bg-orb orb-b"></div>
+  <div class="noise"></div>
+
+  <main class="section admin">
+    <header class="admin-header">
+      <div>
+        <h1>Admin Users</h1>
+        <p>Create staff accounts, remove old ones, and fine-tune who can access content, support, analytics, and media.</p>
+      </div>
+      <div class="admin-actions">
+        <a class="secondary-button" href="/admin">Back to dashboard</a>
+        <% if (perms && perms.includes('contact')) { %>
+          <a class="secondary-button" href="/admin/support">Support inbox</a>
+        <% } %>
+        <% if (perms && perms.includes('analytics')) { %>
+          <a class="secondary-button" href="/admin/analytics">Analytics</a>
+        <% } %>
+        <% if (perms && perms.includes('media')) { %>
+          <a class="secondary-button" href="/admin/media">Media library</a>
+        <% } %>
+        <form method="POST" action="/admin/logout">
+          <button type="submit" class="secondary-button">Log out</button>
+        </form>
+      </div>
+    </header>
+
+    <section class="panel admin-panel">
+      <h2>Add admin</h2>
+      <p class="helper-text">Pick a role for quick defaults, or click the access cards to highlight exactly what this staff member can manage. You can remove access or delete staff accounts in the section below.</p>
+      <form class="admin-form" method="POST" action="/admin/users">
+        <div class="admin-grid">
+          <div>
+            <label>Email</label>
+            <input name="email" type="email" required />
+          </div>
+          <div>
+            <label>Password</label>
+            <input name="password" type="password" minlength="10" required />
+          </div>
+          <div>
+            <label>Role</label>
+            <select name="role">
+              <% roleConfig.forEach((role) => { %>
+                <option value="<%= role.value %>" <%= role.value === 'editor' ? 'selected' : '' %>><%= role.label %></option>
+              <% }) %>
+            </select>
+          </div>
+        </div>
+        <label>Access permissions</label>
+        <div class="permission-grid">
+          <% permissionConfig.forEach((permission) => { %>
+            <label class="permission-chip">
+              <input type="checkbox" name="permissions" value="<%= permission.value %>" />
+              <span><%= permission.label %></span>
+            </label>
+          <% }) %>
+        </div>
+        <p class="helper-text">Leave all access cards unselected to use the default permissions for the chosen role, or highlight a custom mix.</p>
+        <button type="submit">Create admin</button>
+      </form>
+    </section>
+
+    <section class="panel admin-panel">
+      <h2>Current staff accounts</h2>
+      <div class="admin-list">
+        <% admins.forEach((admin) => { %>
+          <form class="panel admin-card" method="POST" action="/admin/users/<%= admin._id %>">
+            <div class="admin-card-header">
+              <div>
+                <strong><%= admin.email %></strong>
+                <p class="helper-text admin-card-subtitle">
+                  <%= admin.role === 'owner' ? 'Full owner access' : 'Staff account' %>
+                </p>
+              </div>
+              <span class="blog-tag"><%= admin.role %></span>
+            </div>
+            <div class="admin-access-summary">
+              <span class="admin-summary-label">Current access</span>
+              <div class="admin-summary-tags">
+                <% if ((admin.resolvedPermissions || []).length) { %>
+                  <% (admin.resolvedPermissions || []).forEach((permission) => { %>
+                    <span class="admin-summary-pill"><%= permissionConfig.find((item) => item.value === permission)?.label || permission %></span>
+                  <% }) %>
+                <% } else { %>
+                  <span class="admin-summary-pill admin-summary-pill-muted">No access assigned</span>
+                <% } %>
+              </div>
+            </div>
+            <label>Role</label>
+            <select name="role">
+              <% roleConfig.forEach((role) => { %>
+                <option value="<%= role.value %>" <%= admin.role === role.value ? 'selected' : '' %>><%= role.label %></option>
+              <% }) %>
+            </select>
+            <label>Access permissions</label>
+            <div class="permission-grid">
+              <% permissionConfig.forEach((permission) => { %>
+                <label class="permission-chip">
+                  <input
+                    type="checkbox"
+                    name="permissions"
+                    value="<%= permission.value %>"
+                    <%= (admin.permissions || []).includes(permission.value) || (admin.role !== 'custom' && (admin.resolvedPermissions || []).includes(permission.value) && !(admin.permissions || []).length ? 'checked' : '') %>>
+                  <span><%= permission.label %></span>
+                </label>
+              <% }) %>
+            </div>
+            <label>Reset password</label>
+            <input name="password" type="password" minlength="10" placeholder="Leave blank to keep the current password" />
+            <div class="admin-card-actions">
+              <div class="admin-actions">
+                <button type="submit">Save changes</button>
+                <% if (admin.role !== 'owner') { %>
+                  <button
+                    type="submit"
+                    formaction="/admin/users/<%= admin._id %>/revoke-access"
+                    formmethod="POST"
+                    class="secondary-button warning-button">
+                    Remove access
+                  </button>
+                <% } %>
+              </div>
+              <div class="admin-danger-zone">
+                <span class="admin-danger-label">
+                  <% if (admin.role === 'owner') { %>
+                    Owner access cannot be removed here.
+                  <% } else { %>
+                    Permanently remove this staff account if it should no longer exist.
+                  <% } %>
+                </span>
+                <% if (admin.role !== 'owner') { %>
+                  <button
+                    type="submit"
+                    formaction="/admin/users/<%= admin._id %>/delete"
+                    formmethod="POST"
+                    class="secondary-button danger-button"
+                    onclick="return confirm('Delete this staff account permanently?');">
+                    Delete staff member
+                  </button>
+                <% } %>
+              </div>
+            </div>
+            <div class="admin-card-help">
+              <p class="helper-text">Tip: use <strong>Remove access</strong> if you want to deny staff access without deleting their login.</p>
+            </div>
+          </form>
+        <% }) %>
+      </div>
+    </section>
+  </main>
+
+  <script nonce="<%= cspNonce %>">
+    const rolePermissionDefaults = {
+      owner: ['content', 'blog', 'media', 'contact', 'analytics', 'users'],
+      editor: ['content', 'blog', 'media', 'contact', 'analytics'],
+      blog: ['blog', 'media', 'analytics'],
+      content: ['content', 'media', 'analytics'],
+      support: ['contact', 'analytics'],
+      analyst: ['analytics'],
+      custom: [],
+    };
+
+    document.querySelectorAll('form').forEach((form) => {
+      const roleSelect = form.querySelector('select[name="role"]');
+      const permissionInputs = form.querySelectorAll('input[name="permissions"]');
+      if (!roleSelect || !permissionInputs.length) return;
+
+      roleSelect.addEventListener('change', () => {
+        const defaults = rolePermissionDefaults[roleSelect.value] || [];
+        permissionInputs.forEach((input) => {
+          input.checked = defaults.includes(input.value);
+        });
+      });
+    });
+  </script>
+  <script src="/csrf.js"></script>
+</body>
+</html>
